@@ -1,0 +1,110 @@
+resource_groups = {
+  rg1 = {
+    name     = "rg-prod-nextops"
+    location = "East US"
+    tags = {
+      environment = "prod"
+      managed_by  = "terraform"
+    }
+  }
+}
+
+virtual_networks = {
+  vnet1 = {
+    name                = "vnet-prod-nextops"
+    resource_group_name = "rg-prod-nextops"
+    address_space       = ["10.30.0.0/16"]
+    tags = {
+      environment = "prod"
+      managed_by  = "terraform"
+    }
+  }
+}
+
+subnets = {
+  subnet1 = {
+    name                 = "snet-prod-web"
+    resource_group_name  = "rg-prod-nextops"
+    virtual_network_name = "vnet-prod-nextops"
+    address_prefixes     = ["10.30.1.0/24"]
+  }
+}
+
+public_ips = {
+  pip1 = {
+    name                = "pip-prod-vm01"
+    resource_group_name = "rg-prod-nextops"
+    allocation_method   = "Static"
+    sku                 = "Standard"
+    tags = {
+      environment = "prod"
+      managed_by  = "terraform"
+    }
+  }
+}
+
+network_security_groups = {
+  nsg1 = {
+    name                = "nsg-prod-vm01"
+    resource_group_name = "rg-prod-nextops"
+    tags = {
+      environment = "prod"
+      managed_by  = "terraform"
+    }
+    security_rules = {
+      ssh = {
+        name                       = "Allow-SSH"
+        priority                   = 100
+        direction                  = "Inbound"
+        access                     = "Allow"
+        protocol                   = "Tcp"
+        source_port_range          = "*"
+        destination_port_range     = "22"
+        source_address_prefix      = "*" # Restrict to trusted IP/CIDR in production
+        destination_address_prefix = "*"
+      }
+      http = {
+        name                       = "Allow-HTTP"
+        priority                   = 110
+        direction                  = "Inbound"
+        access                     = "Allow"
+        protocol                   = "Tcp"
+        source_port_range          = "*"
+        destination_port_range     = "80"
+        source_address_prefix      = "*"
+        destination_address_prefix = "*"
+      }
+    }
+  }
+}
+
+virtual_machines = {
+  vm1 = {
+    vm_name                       = "vm-prod-linux01"
+    resource_group_name           = "rg-prod-nextops"
+    virtual_network_name          = "vnet-prod-nextops"
+    subnet_name                   = "snet-prod-web"
+    nic_name                      = "nic-prod-vm01"
+    ip_configuration_name         = "internal"
+    private_ip_address_allocation = "Dynamic"
+    public_ip_name                = "pip-prod-vm01"
+    network_security_group_name   = "nsg-prod-vm01"
+    size                          = "Standard_D2s_v5"
+    admin_username                = "azureadmin"
+    admin_password                = "<REPLACE_WITH_SECURE_PASSWORD>" # Override via TF_VAR_virtual_machines or secret manager before apply
+    os_disk = {
+      caching              = "ReadWrite"
+      storage_account_type = "Standard_LRS"
+    }
+    source_image_reference = {
+      publisher = "Canonical"
+      offer     = "0001-com-ubuntu-server-jammy"
+      sku       = "22_04-lts-gen2"
+      version   = "latest"
+    }
+    tags = {
+      environment = "prod"
+      managed_by  = "terraform"
+    }
+  }
+}
